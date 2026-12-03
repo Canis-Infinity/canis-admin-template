@@ -76,7 +76,7 @@ npm start
 | 側邊欄、手機抽屜、頂部列、麵包屑 | 已完成；保留元件動畫與鍵盤操作                                       |
 | 淺色、深色、系統主題             | 已完成；瀏覽器保存偏好                                               |
 | 工作總覽                         | 資訊卡、圖表與常用入口；數據明確標示為示範資料                       |
-| 使用者頁                         | 12 筆假資料，支援搜尋、狀態篩選與分頁                                |
+| 使用者頁                         | 12 筆假資料，支援搜尋、狀態篩選、分頁與本機 CRUD                     |
 | JSON 字典                        | 分類樹、搜尋、鍵值、說明、JSON 驗證、格式化、新增、修改、刪除        |
 | loading、404、500、503           | 共用畫面；實際 error boundary 與狀態預覽                             |
 | PWA                              | 安裝 manifest、圖示、正式環境 service worker、離線提示               |
@@ -99,7 +99,7 @@ JSON 字典參考 XR-Learning 的設定模型：`keystr`、`category`、`descrip
 ## 頁面與錯誤處理
 
 - `/dashboard`：工作總覽。
-- `/users`：使用者假資料列表，支援搜尋、狀態篩選與分頁。
+- `/users`：使用者假資料列表，支援搜尋、狀態篩選、分頁與本機 CRUD。
 - `/permissions`：角色與權限勾選矩陣，包含部分選取，儲存僅在頁面記憶體生效。
 - `/dictionaries`：JSON 字典檔設定。
 - `/settings`：主題與 PWA 安裝。
@@ -206,3 +206,5 @@ AI 測試完全使用假供應商與假的 fetch，不需金鑰、不產生費�
 - 共通模組盤點與建議順序見 [模組盤點](docs/module-inventory.md)。規劃項目不代表已實作。
 - 詳細原則見根目錄、前端、後端的 AGENTS.md。
 - 經使用者授權後，commit 使用 `npx @canis22788/git-czx@latest --lang zh-TW`，訊息包含 type、功能 scope、中文 subject 與中文 body；scope 不用專案名稱。
+
+使用者 CRUD 使用 Dialog 表單、詳細資料與 AlertDialog 刪除確認。姓名與部門必填，電子郵件需符合格式且不可重複；取消編輯不變更資料。所有操作僅更新頁面記憶體，重新整理恢復 12 筆初始假資料，不建立帳號或寫入後端。

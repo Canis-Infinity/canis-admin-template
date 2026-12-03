@@ -55,7 +55,7 @@ docker compose ps
 
 ## 已知邊界
 
-登入、註冊與忘記密碼僅有示範畫面與欄位驗證，沒有帳號驗證、授權與業務 API。使用者頁為可搜尋與分頁的假資料列表，總覽包含明確標示的示範圖表。503 是共用預覽，不是維護模式開關。AI 金鑰不得放在 NEXT_PUBLIC 環境變數或字典中。
+登入、註冊與忘記密碼僅有示範畫面與欄位驗證，沒有帳號驗證、授權與業務 API。使用者頁為支援搜尋、分頁與本機 CRUD 的假資料列表，總覽包含明確標示的示範圖表。503 是共用預覽，不是維護模式開關。AI 金鑰不得放在 NEXT_PUBLIC 環境變數或字典中。
 
 ## 範例頁與配色
 
@@ -74,9 +74,11 @@ docker compose ps
 
 ## 新增示範與來源
 
-- 使用者頁 `/users` 提供 12 位虛構成員，電子郵件使用 example.com，支援搜尋、狀態篩選與分頁。
+- 使用者頁 `/users` 提供 12 位虛構成員，電子郵件使用 example.com，支援搜尋、狀態篩選、分頁與本機 CRUD。
 - 權限頁 `/permissions` 提供三種示範角色及模組與操作矩陣，支援全選、部分選取、儲存與捨棄變更。資料只保留於頁面記憶體；重新整理還原，不代表正式授權，也不透過資料夾判斷權限。
 - 圖表頁包含面積、長條、圓餅、甜甜圈、雷達、放射狀長條與折線圖；新增圖表沿用 [shadcn 官方範例](https://ui.shadcn.com/charts)，來源 URL 記錄在各檔案頂端，僅調整本機匯入路徑與中文示範文案。
 - Drawer 使用 [shadcn Base UI 官方組合](https://ui.shadcn.com/docs/components/base/drawer)，保留原生滑動、動畫與焦點管理。
 - QR Code 使用 [Dice UI 官方組合](https://diceui.com/docs/components/qr-code) 的 QRCode 與 QRCodeSvg，以 margin 設定留白，避免在固定尺寸的 SVG 容器再加 padding 造成偏移。
 - 共用分頁組合位於 components/shared/data-pagination.tsx，供資料表範例與使用者頁共同使用，避免業務 feature 相互依賴。
+
+使用者 CRUD 使用 Dialog 表單、詳細資料與 AlertDialog 刪除確認。姓名與部門必填，電子郵件需符合格式且不可重複；取消編輯不變更資料。所有操作僅更新頁面記憶體，重新整理恢復 12 筆初始假資料，不建立帳號或寫入後端。
