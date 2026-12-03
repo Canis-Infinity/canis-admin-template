@@ -84,3 +84,9 @@ docker compose ps
 使用者 CRUD 使用 Dialog 表單、詳細資料與 AlertDialog 刪除確認。姓名與部門必填，電子郵件需符合格式且不可重複；取消編輯不變更資料。所有操作更新本機保存的資料，首次使用提供 12 筆初始假資料，不建立帳號或寫入後端。
 
 詳細頁面流程、儲存鍵值、角色限制與接入後端方式請見 [頁面功能盤點](../docs/page-readiness.md)。新增操作統一放在使用者與角色頁的標題右側。
+
+## 媒體展示
+
+- `/components/media-player`：Dice UI 影片與音訊播放器，提供播放、暫停、進度、音量、倍速及影片全螢幕控制。
+- `/components/carousel`：shadcn/ui 圖片輪播與多卡片輪播，支援箭頭、拖曳、鍵盤與響應式排列。
+- 素材位於 `public/demo-media`，來源見該目錄 README。播放與輪播狀態不保存，頁面不自動播放。

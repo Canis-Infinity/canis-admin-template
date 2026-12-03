@@ -57,6 +57,18 @@ export const navigation = [
     group: "元件展示",
   },
   {
+    href: "/components/media-player",
+    label: "Media Player",
+    icon: PanelsTopLeft,
+    group: "元件展示",
+  },
+  {
+    href: "/components/carousel",
+    label: "輪播圖",
+    icon: PanelsTopLeft,
+    group: "元件展示",
+  },
+  {
     href: "/components/charts",
     label: "圖表",
     icon: ChartNoAxesCombined,
