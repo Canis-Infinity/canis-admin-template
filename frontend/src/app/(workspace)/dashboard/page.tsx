@@ -18,6 +18,7 @@ import {
   CardFooter,
   CardAction,
 } from "@/components/ui/card"
+import { navigation } from "@/config/navigation"
 import { Badge } from "@/components/ui/badge"
 import { ChartsDemo } from "@/features/examples/charts-demo"
 export const metadata: Metadata = { title: "工作總覽" }
@@ -38,7 +39,7 @@ export default function DashboardPage() {
         {[
           {
             label: "共用頁面",
-            value: "11",
+            value: String(navigation.length),
             note: "工作空間、元件展示與帳號範例",
             icon: LayoutDashboard,
           },

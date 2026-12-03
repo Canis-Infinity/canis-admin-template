@@ -19,7 +19,43 @@ export const navigation = [
     icon: Settings2,
     group: "系統管理",
   },
+  {
+    href: "/permissions",
+    label: "權限設定",
+    icon: Settings2,
+    group: "系統管理",
+  },
   { href: "/settings", label: "偏好設定", icon: Settings2, group: "系統管理" },
+  {
+    href: "/components/gallery",
+    label: "元件總覽",
+    icon: ChartNoAxesCombined,
+    group: "元件展示",
+  },
+  {
+    href: "/components/data-table",
+    label: "Data Table",
+    icon: ChartNoAxesCombined,
+    group: "元件展示",
+  },
+  {
+    href: "/components/data-grid",
+    label: "Data Grid",
+    icon: ChartNoAxesCombined,
+    group: "元件展示",
+  },
+  {
+    href: "/components/inputs",
+    label: "輸入與上傳",
+    icon: ChartNoAxesCombined,
+    group: "元件展示",
+  },
+  {
+    href: "/components/feedback",
+    label: "提示與互動",
+    icon: ChartNoAxesCombined,
+    group: "元件展示",
+  },
   {
     href: "/components/charts",
     label: "圖表",

@@ -76,7 +76,7 @@ npm start
 | 側邊欄、手機抽屜、頂部列、麵包屑 | 已完成；保留元件動畫與鍵盤操作                                       |
 | 淺色、深色、系統主題             | 已完成；瀏覽器保存偏好                                               |
 | 工作總覽                         | 資訊卡、圖表與常用入口；數據明確標示為示範資料                       |
-| 使用者頁                         | 預留入口，尚未接資料                                                 |
+| 使用者頁                         | 12 筆假資料，支援搜尋、狀態篩選與分頁                                |
 | JSON 字典                        | 分類樹、搜尋、鍵值、說明、JSON 驗證、格式化、新增、修改、刪除        |
 | loading、404、500、503           | 共用畫面；實際 error boundary 與狀態預覽                             |
 | PWA                              | 安裝 manifest、圖示、正式環境 service worker、離線提示               |
@@ -99,11 +99,17 @@ JSON 字典參考 XR-Learning 的設定模型：`keystr`、`category`、`descrip
 ## 頁面與錯誤處理
 
 - `/dashboard`：工作總覽。
-- `/users`：使用者預留頁。
+- `/users`：使用者假資料列表，支援搜尋、狀態篩選與分頁。
+- `/permissions`：角色與權限勾選矩陣，包含部分選取，儲存僅在頁面記憶體生效。
 - `/dictionaries`：JSON 字典檔設定。
 - `/settings`：主題與 PWA 安裝。
 - `/login`、`/register`、`/forgot-password`：帳號畫面、Zod 表單驗證與明確示範回應；不傳送密碼、不建立 session、不寄送郵件。
-- `/components/charts`：面積圖、群組長條圖、Tooltip 與 Legend。
+- `/components/charts`：面積、長條、圓餅、甜甜圈、雷達、放射狀長條、折線圖與互動提示。
+- `/components/gallery`：常用元件組合，包含 Dice UI QR Code。
+- `/components/data-table`：進階資料表，包含篩選、勾選、欄位設定與官方分頁。
+- `/components/data-grid`：可編輯與虛擬捲動的資料網格。
+- `/components/inputs`：進階輸入與檔案上傳預覽。
+- `/components/feedback`：提示訊息、對話框、Sheet、Drawer 與分頁。
 - `/components/tables`：搜尋、排序、分頁、空結果與狀態 Badge。
 - `/components/forms`：表單驗證、Input、Textarea、Switch、Tabs、Alert、Dialog、Accordion 等範例。
 - `/states`：狀態展示與實際錯誤復原測試。

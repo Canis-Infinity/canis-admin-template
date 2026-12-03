@@ -1,6 +1,7 @@
 "use client"
+import { DataPagination } from "@/components/shared/data-pagination"
 import { useState } from "react"
-import { ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react"
+import { ArrowUpDown } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -174,26 +175,11 @@ export function TablesDemo() {
         <p role="status" className="text-xs text-muted-foreground">
           共 {filtered.length} 筆，第 {current + 1} 頁，共 {count} 頁
         </p>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={current === 0}
-            onClick={() => setPage(current - 1)}
-          >
-            <ChevronLeft />
-            上一頁
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={current >= count - 1}
-            onClick={() => setPage(current + 1)}
-          >
-            下一頁
-            <ChevronRight />
-          </Button>
-        </div>
+        <DataPagination
+          page={current + 1}
+          count={count}
+          onChange={(page) => setPage(page - 1)}
+        />
       </CardFooter>
     </Card>
   )

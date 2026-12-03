@@ -1,5 +1,7 @@
 "use client"
 
+import Image from "next/image"
+
 import { mergeProps } from "@base-ui/react/merge-props"
 import { Slider as SliderPrimitive } from "@base-ui/react/slider"
 import { useRender } from "@base-ui/react/use-render"
@@ -2142,7 +2144,10 @@ function MediaPlayerSeek(props: MediaPlayerSeekProps) {
                     {thumbnail.coords ? (
                       <div style={spriteStyle} />
                     ) : (
-                      <img
+                      <Image
+                        width={SPRITE_CONTAINER_WIDTH}
+                        height={SPRITE_CONTAINER_HEIGHT}
+                        unoptimized
                         src={thumbnail.src}
                         alt={`Preview at ${hoverTime}`}
                         className="size-full object-cover"

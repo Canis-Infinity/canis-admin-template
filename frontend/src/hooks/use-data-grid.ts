@@ -140,7 +140,7 @@ function useDataGrid<TData extends RowData>({
   })
   const editSessionRef = React.useRef<EditSession | null>(null)
   const propsRef = useValueAsRef(props)
-  const stableProps = useStableProps(props, propsRef)
+  const stableProps = useStableEventProps(props, propsRef)
 
   const onDataChange = React.useCallback(
     (nextData: TData[], details: DataChangeDetails<TData>) => {
@@ -632,11 +632,10 @@ function useDataGrid<TData extends RowData>({
       []
     )
 
+  const hoveredCellKeyRef = React.useRef<string | null>(null)
   const dataGridBodyEventHandlers = React.useMemo<
     React.ComponentProps<"div">
   >(() => {
-    let hoveredCellKey: string | null = null
-
     function getEventCell(event: React.SyntheticEvent) {
       const container = dataGridRef.current
       const target = event.target
@@ -684,13 +683,12 @@ function useDataGrid<TData extends RowData>({
       onMouseOver: (event) => {
         const cell = getEventCell(event)
         const cellKey = cell ? getCellKey(cell.rowId, cell.columnId) : null
-        if (cellKey === hoveredCellKey) return
-        hoveredCellKey = cellKey
+        if (cellKey === hoveredCellKeyRef.current) return
+        hoveredCellKeyRef.current = cellKey
         if (cell) onCellMouseEnter(cell.rowId, cell.columnId)
       },
       onMouseLeave: () => {
-        // eslint-disable-next-line react-hooks/immutability -- This variable belongs to the memoized event-handler closure and is mutated only by pointer events.
-        hoveredCellKey = null
+        hoveredCellKeyRef.current = null
       },
       onMouseUp: (event) => {
         const cell = getEventCell(event)
@@ -796,7 +794,7 @@ function useDataGrid<TData extends RowData>({
     rowSize,
   })
 
-  const columnSizeVars = React.useMemo(() => {
+  const columnSizeVars = (() => {
     const headers = table.getFlatHeaders()
     const colSizes: { [key: string]: number } = {}
     for (const header of headers) {
@@ -804,8 +802,7 @@ function useDataGrid<TData extends RowData>({
       colSizes[`--col-${header.column.id}-size`] = header.column.getSize()
     }
     return colSizes
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the table is stable, so its columns and sizing state invalidate the sizes
-  }, [tableColumns, table.state.columnResizing, table.state.columnSizing])
+  })()
 
   const isFirefox = React.useSyncExternalStore(
     React.useCallback(() => () => {}, []),
@@ -2217,42 +2214,50 @@ function useDataGrid<TData extends RowData>({
   )
 }
 
-let nextObjectId = 0
-const objectIds = new WeakMap<object, number>()
-
-function useStableProps<TProps extends object>(
-  props: TProps,
-  propsRef: React.RefObject<TProps>
-): TProps {
-  let propsKey = ""
-  for (const [name, value] of Object.entries(props)) {
-    let valueKey = `${typeof value}${String(value)}`
-    if (typeof value === "function") {
-      valueKey = "fn"
-    } else if (typeof value === "object" && value !== null) {
-      let id = objectIds.get(value)
-      if (id === undefined) {
-        id = nextObjectId++
-        objectIds.set(value, id)
-      }
-      valueKey = `obj${id}`
+// Keep option identity stable when only event closures change; callbacks read the latest props.
+function createEventProps<T extends object>(
+  props: T,
+  propsRef: React.RefObject<T>
+): T {
+  const result = { ...props }
+  for (const key of Object.keys(props)) {
+    if (typeof Reflect.get(props, key) !== "function") continue
+    const invoke = (...args: unknown[]) => {
+      const callback: unknown = Reflect.get(propsRef.current, key)
+      if (typeof callback === "function") return callback(...args)
     }
-    propsKey += `${name}:${valueKey}\u0000`
+    Reflect.set(result, key, invoke)
   }
-
-  return React.useMemo(() => {
-    const stableProps = { ...props }
-    for (const [key, value] of Object.entries(props)) {
-      if (typeof value !== "function") continue
-      // eslint-disable-next-line react-hooks/refs -- This stores an event callback; the ref is read only when that callback is invoked, never during render.
-      Reflect.set(stableProps, key, (...args: unknown[]) => {
-        const callback: unknown = Reflect.get(propsRef.current, key)
-        if (typeof callback === "function") return callback(...args)
-      })
-    }
-    return stableProps
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- callbacks read `propsRef`, so only non-function prop changes rebuild
-  }, [propsKey])
+  return result
+}
+function sameOptionValues(a: object, b: object) {
+  const keys = Object.keys(a)
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => {
+      const before = Reflect.get(a, key)
+      const after = Reflect.get(b, key)
+      return (
+        (typeof before === "function" && typeof after === "function") ||
+        Object.is(before, after)
+      )
+    })
+  )
+}
+function useStableEventProps<T extends object>(
+  props: T,
+  propsRef: React.RefObject<T>
+): T {
+  const [snapshot, setSnapshot] = React.useState(() => ({
+    source: props,
+    value: createEventProps(props, propsRef),
+  }))
+  if (!sameOptionValues(snapshot.source, props)) {
+    const next = { source: props, value: createEventProps(props, propsRef) }
+    setSnapshot(next)
+    return next.value
+  }
+  return snapshot.value
 }
 
 function selectTableState(state: TableState<DataGridFeatures>) {

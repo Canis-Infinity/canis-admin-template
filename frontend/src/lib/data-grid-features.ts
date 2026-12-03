@@ -25,6 +25,7 @@ import {
   type Table,
   type TableFeature,
   type TableFeatures,
+  type TableOptions_Core,
   tableFeatures,
   type Updater,
 } from "@tanstack/react-table"
@@ -111,8 +112,13 @@ interface TableOptions_DataGridCellEditing {
   onEditingCellChange?: OnChangeFn<EditingCell | null>
 }
 
-interface ColumnDef_DataGridCellEditing {
-  enableCellEditing?: boolean
+interface ColumnDef_DataGridCellEditing<
+  TFeatures extends TableFeatures = DataGridFeatures,
+  TData extends RowData = RowData,
+  TValue extends CellData = CellData,
+> {
+  enableCellEditing?:
+    boolean | ((column: Column<TFeatures, TData, TValue>) => boolean)
 }
 
 interface ColumnDef_DataGridColumnOrdering {
@@ -135,8 +141,11 @@ interface Table_DataGridCellEditing {
   discardEditingDraft: () => void
 }
 
-interface Column_DataGridCellEditing {
-  getCanEdit: () => boolean
+interface Column_DataGridCellEditing<
+  TFeatures extends TableFeatures = DataGridFeatures,
+  TData extends RowData = RowData,
+> {
+  getCanEdit: (this: Column<TFeatures, TData>) => boolean
 }
 
 interface Cell_DataGridCellEditing {
@@ -370,7 +379,9 @@ declare module "@tanstack/react-table" {
   > {
     dataGridRowHeightFeature: TableOptions_DataGridRowHeight
     dataGridCellEditingFeature: TableOptions_DataGridCellEditing
-    dataGridDataFeature: TableOptions_DataGridData<TData>
+    dataGridDataFeature: TableOptions_DataGridData<
+      TableOptions_Core<TFeatures, TData>["data"][number]
+    >
     dataGridNavigationFeature: TableOptions_DataGridNavigation
     dataGridClipboardFeature: TableOptions_DataGridClipboard
     dataGridSearchFeature: TableOptions_DataGridSearch
@@ -383,7 +394,11 @@ declare module "@tanstack/react-table" {
     in out TData extends RowData,
     TValue extends CellData,
   > {
-    dataGridCellEditingFeature: ColumnDef_DataGridCellEditing
+    dataGridCellEditingFeature: ColumnDef_DataGridCellEditing<
+      TFeatures,
+      TData,
+      TValue
+    >
     dataGridColumnOrderingFeature: ColumnDef_DataGridColumnOrdering
   }
 
@@ -393,7 +408,9 @@ declare module "@tanstack/react-table" {
   > {
     dataGridRowHeightFeature: Table_DataGridRowHeight
     dataGridCellEditingFeature: Table_DataGridCellEditing
-    dataGridDataFeature: Table_DataGridData<TData>
+    dataGridDataFeature: Table_DataGridData<
+      TableOptions_Core<TFeatures, TData>["data"][number]
+    >
     dataGridNavigationFeature: Table_DataGridNavigation
     dataGridClipboardFeature: Table_DataGridClipboard
     dataGridSearchFeature: Table_DataGridSearch
@@ -405,7 +422,7 @@ declare module "@tanstack/react-table" {
     in out TFeatures extends TableFeatures,
     in out TData extends RowData,
   > {
-    dataGridCellEditingFeature: Column_DataGridCellEditing
+    dataGridCellEditingFeature: Column_DataGridCellEditing<TFeatures, TData>
     dataGridColumnOrderingFeature: Column_DataGridColumnOrdering
   }
 
@@ -569,7 +586,9 @@ function getCanEditColumn<TData extends RowData>(
   return (
     !options.readOnly &&
     options.enableCellEditing !== false &&
-    column.columnDef.enableCellEditing !== false &&
+    (typeof column.columnDef.enableCellEditing === "function"
+      ? column.columnDef.enableCellEditing(column)
+      : column.columnDef.enableCellEditing !== false) &&
     !getHasCustomCell(column)
   )
 }

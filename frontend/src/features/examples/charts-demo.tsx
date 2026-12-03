@@ -1,4 +1,9 @@
 "use client"
+import { ChartPieSimple } from "./charts/chart-pie-simple"
+import { ChartPieDonutText } from "./charts/chart-pie-donut-text"
+import { ChartRadarDefault } from "./charts/chart-radar-default"
+import { ChartRadialSimple } from "./charts/chart-radial-simple"
+import { ChartLineMultiple } from "./charts/chart-line-multiple"
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis } from "recharts"
 import {
   Card,
@@ -97,6 +102,15 @@ export function ChartsDemo({ compact = false }: { compact?: boolean }) {
           </ChartContainer>
         </CardContent>
       </Card>
+      {!compact && (
+        <>
+          <ChartPieSimple />
+          <ChartPieDonutText />
+          <ChartRadarDefault />
+          <ChartRadialSimple />
+          <ChartLineMultiple />
+        </>
+      )}
       {!compact && (
         <p className="text-sm text-muted-foreground xl:col-span-2">
           移動游標或使用鍵盤方向鍵查看數據。圖表使用獨立圖表色票，與操作按鈕的主題色分開管理。

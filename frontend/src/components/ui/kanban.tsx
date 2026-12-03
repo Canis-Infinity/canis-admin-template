@@ -832,11 +832,11 @@ function KanbanColumn(props: KanbanColumnProps) {
     }
   }, [transform, transition, style])
 
+  const { items: boardItems, getItemValue } = context
   const items = React.useMemo(() => {
-    const columnItems = context.items[value] ?? []
-    return columnItems.map((item) => context.getItemValue(item))
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- whole context would recompute items whenever activeId changes
-  }, [context.items, value, context.getItemValue])
+    const columnItems = boardItems[value] ?? []
+    return columnItems.map(getItemValue)
+  }, [boardItems, value, getItemValue])
 
   const columnContext = React.useMemo<KanbanColumnContextValue>(
     () => ({

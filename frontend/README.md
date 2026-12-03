@@ -55,12 +55,28 @@ docker compose ps
 
 ## 已知邊界
 
-登入、註冊與忘記密碼僅有示範畫面與欄位驗證，沒有帳號驗證、授權與業務 API。使用者頁為預留頁，總覽包含明確標示的示範圖表。503 是共用預覽，不是維護模式開關。AI 金鑰不得放在 NEXT_PUBLIC 環境變數或字典中。
+登入、註冊與忘記密碼僅有示範畫面與欄位驗證，沒有帳號驗證、授權與業務 API。使用者頁為可搜尋與分頁的假資料列表，總覽包含明確標示的示範圖表。503 是共用預覽，不是維護模式開關。AI 金鑰不得放在 NEXT_PUBLIC 環境變數或字典中。
 
 ## 範例頁與配色
 
 - 帳號：`/login`、`/register`、`/forgot-password`。共用 AuthForm，僅在記憶體驗證，不送出請求或保存輸入資料。
-- 元件：`/components/charts`、`/components/tables`、`/components/forms`。示範資料與互動在 features/examples，與實際業務隔離。
+- 元件總覽：`/components/gallery`，包含進度、日曆、通知、頭像、QR Code、按鈕與載入骨架。
+- Data Table：`/components/data-table`，包含排序、搜尋、狀態篩選、勾選、欄位顯示、每頁筆數、明細與分頁。
+- Data Grid：`/components/data-grid`，使用 Dice UI，包含 300 筆虛擬捲動資料、儲存格編輯、復原、搜尋與欄位設定。
+- 輸入與上傳：`/components/inputs`，包含 Combobox、標籤、單選、多選、滑桿、驗證碼與檔案預覽；檔案僅保留在瀏覽器記憶體。
+- 提示與互動：`/components/feedback`，包含 Alert、Toast、Dialog、AlertDialog、Sheet、Drawer、Popover 與官方 Pagination。
+- 既有範例：`/components/charts`、`/components/tables`、`/components/forms`。示範資料與互動在 features/examples，與實際業務隔離。
+- 分頁統一組合既有 shadcn Pagination 元件，保留原生外觀，提供目前頁面、邊界停用與省略頁碼。
+- 虛擬網格透過 useVirtualWindow 將 TanStack Virtual 核心的變動轉成 useSyncExternalStore 快照，依實際位置與尺寸比較更新，避免 React Compiler 快取可變實例及重複通知造成更新迴圈。
 - 主要操作使用 Button 預設主題色；次要操作使用 outline 或 ghost；刪除使用 destructive。
 - Badge 只表達分類或狀態，採 secondary、outline 或官方建議的明暗語意色，不偽裝為按鈕。
 - 全站應用程式控制項沿用現有 UI 元件。不得用手寫 HTML 樣式重建已提供的控制項，也不得覆蓋元件原生動畫。
+
+## 新增示範與來源
+
+- 使用者頁 `/users` 提供 12 位虛構成員，電子郵件使用 example.com，支援搜尋、狀態篩選與分頁。
+- 權限頁 `/permissions` 提供三種示範角色及模組與操作矩陣，支援全選、部分選取、儲存與捨棄變更。資料只保留於頁面記憶體；重新整理還原，不代表正式授權，也不透過資料夾判斷權限。
+- 圖表頁包含面積、長條、圓餅、甜甜圈、雷達、放射狀長條與折線圖；新增圖表沿用 [shadcn 官方範例](https://ui.shadcn.com/charts)，來源 URL 記錄在各檔案頂端，僅調整本機匯入路徑與中文示範文案。
+- Drawer 使用 [shadcn Base UI 官方組合](https://ui.shadcn.com/docs/components/base/drawer)，保留原生滑動、動畫與焦點管理。
+- QR Code 使用 [Dice UI 官方組合](https://diceui.com/docs/components/qr-code) 的 QRCode 與 QRCodeSvg，以 margin 設定留白，避免在固定尺寸的 SVG 容器再加 padding 造成偏移。
+- 共用分頁組合位於 components/shared/data-pagination.tsx，供資料表範例與使用者頁共同使用，避免業務 feature 相互依賴。

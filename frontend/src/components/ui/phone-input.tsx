@@ -646,7 +646,7 @@ function PhoneInput(props: PhoneInputProps) {
 
 interface PhoneInputCountrySelectProps
   extends
-    React.ComponentProps<typeof Popover>,
+    Omit<React.ComponentProps<typeof Popover>, "children">,
     Pick<
       React.ComponentProps<typeof PopoverTrigger>,
       "disabled" | "className"
@@ -656,7 +656,6 @@ function PhoneInputCountrySelect(props: PhoneInputCountrySelectProps) {
   const {
     disabled: disabledProp,
     className,
-    children: _children,
     onOpenChange: onOpenChangeProp,
     ...popoverProps
   } = props

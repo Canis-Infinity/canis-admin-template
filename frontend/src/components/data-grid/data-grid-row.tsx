@@ -75,7 +75,7 @@ export const DataGridRow = React.memo(
 
 function DataGridRowImpl<TData extends RowData>({
   row,
-  leafColumns: _leafColumns,
+  leafColumns,
   virtualItem,
   ...props
 }: DataGridRowProps<TData>) {
@@ -87,7 +87,10 @@ function DataGridRowImpl<TData extends RowData>({
   return (
     <Subscribe
       source={table.store}
-      selector={(state) => selectRowState(table, state, row, rowIndex)}
+      selector={(state) => ({
+        ...selectRowState(table, state, row, rowIndex),
+        leafColumns,
+      })}
     >
       {(rowState) => (
         <DataGridRowContent

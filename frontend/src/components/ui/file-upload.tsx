@@ -1,5 +1,7 @@
 "use client"
 
+import Image from "next/image"
+
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { useRefWithInit } from "@base-ui/utils/useRefWithInit"
@@ -1111,7 +1113,14 @@ function FileUploadItemPreview(props: FileUploadItemPreviewProps) {
         }
 
         return (
-          <img src={url} alt={file.name} className="size-full object-cover" />
+          <Image
+            src={url}
+            alt={file.name}
+            width={40}
+            height={40}
+            unoptimized
+            className="size-full object-cover"
+          />
         )
       }
 

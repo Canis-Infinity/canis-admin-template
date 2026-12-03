@@ -12,11 +12,10 @@ import {
 import {
   defaultRangeExtractor,
   type Range,
-  useVirtualizer,
   type VirtualItem,
-  type Virtualizer,
 } from "@tanstack/react-virtual"
 import { cn } from "cn"
+import { useVirtualWindow } from "@/hooks/use-virtual-window"
 import * as React from "react"
 
 import type { DataGridFeatures } from "@/lib/data-grid-features"
@@ -222,12 +221,11 @@ function DataGridViewport<TData extends RowData>({
     return () => observer.disconnect()
   }, [dataGridRef, headerRef, footerRef, insetsKey])
 
-  const isScrollJumpingRef = React.useRef(false)
-  const [jumpEndCount, setJumpEndCount] = React.useState(0)
+  const [rangeJumping, setRangeJumping] = React.useState(false)
 
   const rowRangeExtractor = React.useCallback(
     ({ startIndex, endIndex, overscan: overscanProp, count }: Range) => {
-      const overscan = isScrollJumpingRef.current ? 0 : overscanProp
+      const overscan = rangeJumping ? 0 : overscanProp
       const direction = rowVirtualizerRef.current?.scrollDirection ?? null
       const before =
         direction === "forward"
@@ -247,7 +245,7 @@ function DataGridViewport<TData extends RowData>({
       const focusedRowIndex =
         focusedRowId === undefined
           ? -1
-          : getRowDisplayIndex(table, focusedRowId)
+          : rows.findIndex((row) => row.id === focusedRowId)
       // Row keys assume a contiguous window, so an adjacent focused row shifts it.
       if (focusedRowIndex !== -1 && focusedRowIndex === start - 1) start--
       else if (focusedRowIndex === start + total) start++
@@ -263,8 +261,7 @@ function DataGridViewport<TData extends RowData>({
       }
       return indexes
     },
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- a new row order moves the focused row and a finished jump restores overscan, so `rows` and `jumpEndCount` re-run the extractor
-    [table, rowVirtualizerRef, rowSize, rows, jumpEndCount]
+    [table, rowVirtualizerRef, rowSize, rows, rangeJumping]
   )
 
   const getRowKey = React.useCallback(
@@ -272,7 +269,7 @@ function DataGridViewport<TData extends RowData>({
     [rowSize]
   )
 
-  const rowVirtualizer = useVirtualizer({
+  const rowWindow = useVirtualWindow({
     ...rowVirtualizerOptions,
     rangeExtractor: rowRangeExtractor,
     count: rows.length,
@@ -282,6 +279,8 @@ function DataGridViewport<TData extends RowData>({
     scrollPaddingStart: VIEWPORT_OFFSET,
     scrollPaddingEnd: insets.start + insets.end + VIEWPORT_OFFSET,
   })
+
+  const rowVirtualizer = rowWindow.virtualizer
 
   const centerColumnsRef = useValueAsRef(centerColumns)
 
@@ -304,7 +303,7 @@ function DataGridViewport<TData extends RowData>({
     [table, centerColumnsRef]
   )
 
-  const columnVirtualizer = useVirtualizer({
+  const columnViewport = useVirtualWindow({
     horizontal: true,
     enabled: isColumnVirtualizationEnabled,
     isRtl: dir === "rtl",
@@ -319,40 +318,26 @@ function DataGridViewport<TData extends RowData>({
     rangeExtractor: columnRangeExtractor,
   })
 
-  const scrollOffset = rowVirtualizer.scrollOffset ?? 0
-  const committedScrollRef = React.useRef({
-    offset: scrollOffset,
-    isJumping: false,
-  })
-  const scrollDelta = Math.abs(scrollOffset - committedScrollRef.current.offset)
-  const isScrolling =
-    rowVirtualizer.isScrolling || columnVirtualizer.isScrolling
+  const columnVirtualizer = columnViewport.virtualizer
+  const scrollOffset = rowWindow.scrollOffset
+  const scrollDelta = rowWindow.scrollDelta
+  const isScrolling = rowWindow.isScrolling || columnViewport.isScrolling
   const isScrollJumping =
-    rowVirtualizer.isScrolling &&
+    rowWindow.isScrolling &&
     scrollDelta >
       rowSize *
-        (committedScrollRef.current.isJumping
+        (rangeJumping
           ? SCROLL_JUMP_EXIT_ROWS_PER_COMMIT
           : rowVirtualizer.options.overscan * 2)
   const deferredIsScrolling = React.useDeferredValue(isScrolling)
 
   useIsoLayoutEffect(() => {
-    if (isScrollJumpingRef.current && !isScrollJumping) {
-      setJumpEndCount((count) => count + 1)
-    }
+    setRangeJumping(isScrollJumping)
   }, [isScrollJumping])
-
-  useIsoLayoutEffect(() => {
-    committedScrollRef.current = {
-      offset: scrollOffset,
-      isJumping: isScrollJumping,
-    }
-    isScrollJumpingRef.current = isScrollJumping
-  })
 
   const columnWindowKey = isColumnVirtualizationEnabled
     ? getColumnWindowKey({
-        virtualizer: columnVirtualizer,
+        items: columnViewport.items,
         startCount: startColumns.length,
         centerCount: centerColumns.length,
         centerStart: startWidth,
@@ -404,10 +389,12 @@ function DataGridViewport<TData extends RowData>({
     () =>
       new Set(
         leafColumns
-          .filter((column) => !column.getCanEdit())
+          .filter(
+            (column) =>
+              readOnly || enableCellEditing === false || !column.getCanEdit()
+          )
           .map((column) => column.id)
       ),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `getCanEdit` reads these table options, so they invalidate the set
     [leafColumns, readOnly, enableCellEditing]
   )
 
@@ -444,12 +431,12 @@ function DataGridViewport<TData extends RowData>({
     [onRowAddRef]
   )
 
-  const virtualRows = rowVirtualizer.getVirtualItems()
+  const virtualRows = rowWindow.items
   const focusedRowId = table.getFocusedCell()?.row.id
   const rowSlots = getRowSlots(virtualRows, {
     focusedRowIndex:
       focusedRowId === undefined ? -1 : getRowDisplayIndex(table, focusedRowId),
-    viewportHeight: rowVirtualizer.scrollRect?.height ?? 0,
+    viewportHeight: rowWindow.scrollRect?.height ?? 0,
     rowSize,
     overscan: rowVirtualizer.options.overscan,
     count: rows.length,
@@ -507,7 +494,7 @@ function DataGridViewport<TData extends RowData>({
         className="relative grid"
         style={{
           ...dataGridBodyProps.style,
-          height: `${rowVirtualizer.getTotalSize()}px`,
+          height: `${rowWindow.totalSize}px`,
         }}
       >
         <div
@@ -666,15 +653,13 @@ function getRowSlotKey(
 }
 
 function getColumnWindowKey(params: {
-  virtualizer: Virtualizer<HTMLDivElement, Element>
+  items: VirtualItem[]
   startCount: number
   centerCount: number
   centerStart: number
   centerEnd: number
 }) {
-  const { virtualizer, startCount, centerCount, centerStart, centerEnd } =
-    params
-  const items = virtualizer.getVirtualItems()
+  const { items, startCount, centerCount, centerStart, centerEnd } = params
   if (centerCount > 0 && items.length === 0) return ""
   let key = `${startCount}|${centerCount}|${centerStart}|${centerEnd}|`
   for (const item of items) {

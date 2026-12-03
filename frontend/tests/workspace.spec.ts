@@ -207,7 +207,7 @@ test("component examples have working filters, pagination and controls", async (
 }) => {
   await page.goto("/components/tables")
   await expect(page.getByRole("table")).toBeVisible()
-  await page.getByRole("button", { name: "下一頁" }).click()
+  await page.getByRole("link", { name: "下一頁" }).click()
   await expect(
     page.getByRole("cell", { name: "TASK-006", exact: true })
   ).toBeVisible()
@@ -215,7 +215,10 @@ test("component examples have working filters, pagination and controls", async (
   await expect(
     page.getByRole("cell", { name: "TASK-001", exact: true })
   ).toBeVisible()
-  await expect(page.getByRole("button", { name: "下一頁" })).toBeDisabled()
+  await expect(page.getByRole("link", { name: "下一頁" })).toHaveAttribute(
+    "aria-disabled",
+    "true"
+  )
   await page.getByLabel("搜尋作業").fill("no-match")
   await expect(
     page.getByRole("cell", { name: "沒有符合條件的作業。" })
@@ -224,7 +227,7 @@ test("component examples have working filters, pagination and controls", async (
   await page.getByRole("button", { name: "編號" }).click()
   await expect(page.locator("tbody tr").first()).toContainText("TASK-008")
   await page.getByRole("link", { name: "圖表", exact: true }).click()
-  await expect(page.locator('[data-slot="chart"]')).toHaveCount(2)
+  await expect(page.locator('[data-slot="chart"]')).toHaveCount(7)
   await expect(page.locator(".recharts-surface").first()).toBeVisible()
   await page.getByRole("link", { name: "表單與元件", exact: true }).click()
   await page.getByRole("button", { name: "儲存變更" }).click()
