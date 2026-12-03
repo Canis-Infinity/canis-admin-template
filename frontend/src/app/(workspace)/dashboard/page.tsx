@@ -1,12 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import {
-  ArrowRight,
-  BookOpen,
-  Palette,
-  Layers3,
-  LayoutDashboard,
-} from "lucide-react"
+import { ArrowRight, BookOpen, Layers3, LayoutDashboard } from "lucide-react"
 import { PageHeading } from "@/components/shared/page-heading"
 import { Button } from "@/components/ui/button"
 import {
@@ -14,11 +8,10 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
-  CardContent,
   CardFooter,
   CardAction,
 } from "@/components/ui/card"
-import { navigation } from "@/config/navigation"
+import { DashboardSummary } from "@/features/dashboard/summary"
 import { Badge } from "@/components/ui/badge"
 import { ChartsDemo } from "@/features/examples/charts-demo"
 export const metadata: Metadata = { title: "工作總覽" }
@@ -35,41 +28,7 @@ export default function DashboardPage() {
           管理字典
         </Button>
       </PageHeading>
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        {[
-          {
-            label: "共用頁面",
-            value: String(navigation.length),
-            note: "工作空間、元件展示與帳號範例",
-            icon: LayoutDashboard,
-          },
-          {
-            label: "字典設定",
-            value: "JSON",
-            note: "依分類維護共用參數",
-            icon: BookOpen,
-          },
-          {
-            label: "顯示主題",
-            value: "3 種模式",
-            note: "淺色、深色與跟隨系統",
-            icon: Palette,
-          },
-        ].map(({ label, value, note, icon: Icon }) => (
-          <Card key={label}>
-            <CardHeader>
-              <CardDescription>{label}</CardDescription>
-              <CardAction>
-                <Icon className="size-4 text-muted-foreground" />
-              </CardAction>
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-semibold tracking-tight">{value}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{note}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      <DashboardSummary />
       <ChartsDemo compact />
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         {[

@@ -34,6 +34,21 @@ test("user CRUD validates inputs and updates only local demo data", async ({
     dialog.getByText("new@example.com", { exact: true })
   ).toBeVisible()
   await expect(dialog.getByText("USR-013", { exact: true })).toBeVisible()
+  await expect(dialog).toHaveCSS("opacity", "1")
+  await page.screenshot({
+    path: "test-results/user-details-desktop.png",
+    animations: "disabled",
+  })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(dialog).toBeVisible()
+  expect(
+    await dialog.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth
+    )
+  ).toBeTruthy()
+  await page.screenshot({ path: "test-results/user-details-mobile.png" })
+  await page.setViewportSize({ width: 1280, height: 720 })
+
   await dialog.getByRole("button", { name: "關閉", exact: true }).click()
   await page.getByRole("button", { name: "編輯 測試成員", exact: true }).click()
   dialog = page.getByRole("dialog", { name: "編輯使用者" })

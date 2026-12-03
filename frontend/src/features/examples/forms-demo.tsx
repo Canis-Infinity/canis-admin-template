@@ -1,18 +1,7 @@
 "use client"
-import { useState } from "react"
-import { z } from "zod"
+import { ProfileForm } from "@/features/profile"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
-import {
-  Field,
-  FieldLabel,
-  FieldDescription,
-  FieldGroup,
-  FieldError,
-} from "@/components/ui/field"
 import {
   Card,
   CardHeader,
@@ -38,17 +27,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog"
-const schema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "請填寫顯示名稱")
-    .max(50, "名稱不可超過 50 字"),
-  email: z.email("請填寫有效的電子郵件"),
-})
 export function FormsDemo() {
-  const [message, setMessage] = useState("")
-  const [error, setError] = useState("")
   return (
     <Tabs defaultValue="form">
       <TabsList aria-label="元件分類">
@@ -56,76 +35,7 @@ export function FormsDemo() {
         <TabsTrigger value="feedback">提示與互動</TabsTrigger>
       </TabsList>
       <TabsContent value="form" className="mt-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>個人資料表單</CardTitle>
-            <CardDescription>
-              示範欄位驗證與開關；送出不會儲存資料。
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form
-              className="max-w-xl"
-              onSubmit={(e) => {
-                e.preventDefault()
-                const result = schema.safeParse(
-                  Object.fromEntries(new FormData(e.currentTarget))
-                )
-                setError(result.success ? "" : result.error.issues[0].message)
-                setMessage(
-                  result.success ? "驗證通過，這是表單示範，資料未儲存。" : ""
-                )
-              }}
-              noValidate
-            >
-              <FieldGroup>
-                <Field>
-                  <FieldLabel htmlFor="demo-name">顯示名稱</FieldLabel>
-                  <Input id="demo-name" name="name" placeholder="王小明" />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="demo-email">電子郵件</FieldLabel>
-                  <Input
-                    id="demo-email"
-                    name="email"
-                    type="email"
-                    placeholder="name@example.com"
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="demo-bio">個人簡介</FieldLabel>
-                  <Textarea
-                    id="demo-bio"
-                    placeholder="簡單介紹你的工作內容"
-                    maxLength={500}
-                  />
-                  <FieldDescription>最多 500 字。</FieldDescription>
-                </Field>
-                <Field orientation="horizontal">
-                  <FieldLabel htmlFor="demo-notify">接收作業通知</FieldLabel>
-                  <Switch id="demo-notify" defaultChecked />
-                </Field>
-                <FieldError>{error}</FieldError>
-                <p role="status" className="text-sm text-muted-foreground">
-                  {message}
-                </p>
-                <div className="flex gap-2">
-                  <Button type="submit">儲存變更</Button>
-                  <Button
-                    type="reset"
-                    variant="outline"
-                    onClick={() => {
-                      setMessage("")
-                      setError("")
-                    }}
-                  >
-                    重設
-                  </Button>
-                </div>
-              </FieldGroup>
-            </form>
-          </CardContent>
-        </Card>
+        <ProfileForm />
       </TabsContent>
       <TabsContent value="feedback" className="mt-4 grid gap-6 lg:grid-cols-2">
         <Card>
@@ -181,7 +91,7 @@ export function FormsDemo() {
               <AccordionItem value="data">
                 <AccordionTrigger>示範資料會儲存嗎？</AccordionTrigger>
                 <AccordionContent>
-                  本頁表單不會儲存。只有字典設定示範會保留於目前瀏覽器。
+                  本頁表單與偏好設定共用資料，儲存後會保留於目前瀏覽器。
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="theme">

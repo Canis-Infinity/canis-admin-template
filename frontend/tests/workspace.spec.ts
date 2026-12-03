@@ -230,6 +230,7 @@ test("component examples have working filters, pagination and controls", async (
   await expect(page.locator('[data-slot="chart"]')).toHaveCount(7)
   await expect(page.locator(".recharts-surface").first()).toBeVisible()
   await page.getByRole("link", { name: "表單與元件", exact: true }).click()
+  await page.getByLabel("顯示名稱").fill("")
   await page.getByRole("button", { name: "儲存變更" }).click()
   await expect(page.locator("main").getByRole("alert")).toContainText(
     "顯示名稱"
@@ -237,12 +238,16 @@ test("component examples have working filters, pagination and controls", async (
   await page.getByLabel("顯示名稱").fill("範例")
   await page.getByLabel("電子郵件").fill("example@example.com")
   await page.getByRole("button", { name: "儲存變更" }).click()
-  await expect(page.getByRole("status")).toContainText("驗證通過")
+  await expect(
+    page.getByText("個人資料已儲存於本機。", { exact: true })
+  ).toBeVisible()
   await page.getByRole("tab", { name: "提示與互動" }).click()
   await page.getByRole("button", { name: "開啟對話框" }).click()
-  await expect(page.getByRole("dialog")).toBeVisible()
+  await expect(page.getByRole("dialog", { name: "操作確認範例" })).toBeVisible()
   await page.keyboard.press("Escape")
-  await expect(page.getByRole("dialog")).not.toBeVisible()
+  await expect(
+    page.getByRole("dialog", { name: "操作確認範例" })
+  ).not.toBeVisible()
   await page.getByRole("button", { name: "是否支援深色模式？" }).click()
   await expect(
     page.getByText("所有範例共用主題變數", { exact: false })

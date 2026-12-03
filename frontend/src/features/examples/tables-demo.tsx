@@ -1,6 +1,16 @@
 "use client"
 import { DataPagination } from "@/components/shared/data-pagination"
 import { useState } from "react"
+import { z } from "zod"
+import { useDemoData } from "@/hooks/use-demo-data"
+import { downloadJson } from "@/lib/download-json"
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select"
 import { ArrowUpDown } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,7 +33,7 @@ import {
   TableCell,
   TableCaption,
 } from "@/components/ui/table"
-const rows = [
+const initialRows = [
   {
     id: "TASK-001",
     name: "更新網站基本資訊",
@@ -86,7 +96,22 @@ const colors: Record<string, string> = {
   處理中: "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
   待處理: "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
 }
+const rowsSchema = z.array(
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    category: z.string(),
+    status: z.enum(["待處理", "處理中", "已完成"]),
+    date: z.string(),
+  })
+)
+const seedRows = rowsSchema.parse(initialRows)
 export function TablesDemo() {
+  const {
+    data: rows,
+    setData: setRows,
+    error,
+  } = useDemoData("admin-studio:basic-tasks:v1", rowsSchema, seedRows)
   const [query, setQuery] = useState("")
   const [descending, setDescending] = useState(false)
   const [page, setPage] = useState(0)
@@ -107,6 +132,13 @@ export function TablesDemo() {
         <CardDescription>搜尋、排序與分頁 · 以下均為示範資料</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        {error && <p role="alert">{error}</p>}
+        <Button
+          variant="outline"
+          onClick={() => downloadJson("basic-tasks.json", filtered)}
+        >
+          匯出目前結果
+        </Button>
         <div className="max-w-sm space-y-2">
           <Label htmlFor="table-search">搜尋作業</Label>
           <Input
@@ -151,7 +183,36 @@ export function TablesDemo() {
                   {row.category}
                 </TableCell>
                 <TableCell>
-                  <Badge className={colors[row.status]}>{row.status}</Badge>
+                  <Select
+                    value={row.status}
+                    onValueChange={(status) => {
+                      if (
+                        status === "待處理" ||
+                        status === "處理中" ||
+                        status === "已完成"
+                      )
+                        setRows((previous) =>
+                          previous.map((item) =>
+                            item.id === row.id ? { ...item, status } : item
+                          )
+                        )
+                    }}
+                  >
+                    <SelectTrigger aria-label={`${row.id} 狀態`}>
+                      <SelectValue>
+                        <Badge className={colors[row.status]}>
+                          {row.status}
+                        </Badge>
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {["待處理", "處理中", "已完成"].map((status) => (
+                        <SelectItem key={status} value={status}>
+                          {status}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {row.date}

@@ -1,5 +1,19 @@
 "use client"
-import { useState } from "react"
+import { useMemo, useState } from "react"
+import { useTasks, taskSchema, type Task } from "@/features/tasks"
+import { downloadJson } from "@/lib/download-json"
+import { PageHeading } from "@/components/shared/page-heading"
+import { TaskDialog } from "./task-dialog"
+import { toast } from "@/components/ui/toast"
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog"
 import { ArrowUpDown, SlidersHorizontal, MoreHorizontal } from "lucide-react"
 import {
   useTable,
@@ -76,27 +90,6 @@ const features = tableFeatures({
   },
   sortFns: { alphanumeric: sortFn_alphanumeric },
 })
-type Task = {
-  id: string
-  name: string
-  owner: string
-  status: string
-  priority: string
-}
-const tasks: Task[] = Array.from({ length: 48 }, (_, i) => ({
-  id: `TASK-${String(i + 1).padStart(3, "0")}`,
-  name: [
-    "更新網站基本資訊",
-    "整理通知內容",
-    "確認匯入資料",
-    "檢查作業紀錄",
-    "更新常見問題",
-    "整理分類項目",
-  ][i % 6],
-  owner: ["王小明", "李佳蓉", "陳志偉"][i % 3],
-  status: ["待處理", "處理中", "已完成"][i % 3],
-  priority: ["一般", "高", "低"][i % 3],
-}))
 const columns: ColumnDef<typeof features, Task>[] = [
   {
     id: "select",
@@ -135,7 +128,12 @@ const columns: ColumnDef<typeof features, Task>[] = [
     }: {
       column: import("@tanstack/react-table").Column<typeof features, Task>
     }) => (
-      <Button variant="ghost" size="sm" onClick={() => column.toggleSorting()}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-ml-2.5"
+        onClick={() => column.toggleSorting()}
+      >
         {title}
         <ArrowUpDown />
       </Button>
@@ -177,27 +175,54 @@ const labels: Record<string, string> = {
 }
 const tableOptions = {
   features,
-  data: tasks,
   columns,
   getRowId: (row: Task) => row.id,
   initialState: { pagination: { pageIndex: 0, pageSize: 5 } },
 }
 export function DataTableDemo() {
   const [detail, setDetail] = useState<Task | null>(null)
-  const table = useTable(tableOptions)
+  const { data: tasks, setData: setTasks, error } = useTasks()
+  const [editing, setEditing] = useState<Task | null | undefined>(undefined)
+  const [deleting, setDeleting] = useState<Task | null>(null)
+  const options = useMemo(() => ({ ...tableOptions, data: tasks }), [tasks])
+  const table = useTable(options)
   const { pagination, columnFilters } = table.state
   return (
     <>
+      <PageHeading
+        title="Data Table"
+        description="可篩選、排序、勾選與分頁的進階資料表。"
+      >
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => setEditing(null)}>新增作業</Button>
+          <Button
+            variant="outline"
+            onClick={() =>
+              downloadJson(
+                "tasks.json",
+                table.getFilteredRowModel().rows.map((row) => row.original)
+              )
+            }
+          >
+            匯出作業
+          </Button>
+        </div>
+      </PageHeading>
       <Card>
         <CardHeader>
           <CardTitle>作業管理</CardTitle>
           <CardDescription>
-            48 筆示範資料 · TanStack Table 狀態管理與 shadcn 元件
+            {tasks.length} 筆本機作業資料，支援新增、編輯、刪除與匯出
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
           <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-48 flex-1 space-y-2">
+            <div className="order-first w-full space-y-2 sm:w-72">
               <Label htmlFor="task-search">搜尋作業名稱</Label>
               <Input
                 id="task-search"
@@ -209,7 +234,7 @@ export function DataTableDemo() {
                 placeholder="輸入作業名稱…"
               />
             </div>
-            <div className="space-y-2">
+            <div className="grid gap-2">
               <Label>狀態篩選</Label>
               <Select
                 items={[
@@ -263,6 +288,27 @@ export function DataTableDemo() {
                   ))}
               </DropdownMenuContent>
             </DropdownMenu>
+            <Button
+              variant="outline"
+              disabled={!table.getFilteredSelectedRowModel().rows.length}
+              onClick={() => {
+                const ids = new Set(
+                  table.getFilteredSelectedRowModel().rows.map((row) => row.id)
+                )
+                if (
+                  !setTasks((previous) =>
+                    previous.map((task) =>
+                      ids.has(task.id) ? { ...task, status: "已完成" } : task
+                    )
+                  )
+                ) {
+                  table.resetRowSelection()
+                  toast.add({ title: "已將選取作業標記為完成" })
+                }
+              }}
+            >
+              標記完成
+            </Button>
             {columnFilters.length > 0 && (
               <Button
                 variant="ghost"
@@ -337,6 +383,16 @@ export function DataTableDemo() {
                         >
                           查看明細
                         </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => setEditing(row.original)}
+                        >
+                          編輯作業
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => setDeleting(row.original)}
+                        >
+                          刪除作業
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -410,6 +466,68 @@ export function DataTableDemo() {
           </dl>
         </DialogContent>
       </Dialog>
+      {editing !== undefined && (
+        <TaskDialog
+          task={editing}
+          onClose={() => setEditing(undefined)}
+          onSave={(value) => {
+            const failure = setTasks((previous) => {
+              if (editing && !previous.some((task) => task.id === editing.id))
+                throw new Error("作業已被移除。")
+              const next = taskSchema.parse({
+                ...value,
+                id:
+                  editing?.id ??
+                  `TASK-${String(Math.max(0, ...previous.map((task) => Number(task.id.replace("TASK-", "")) || 0)) + 1).padStart(3, "0")}`,
+              })
+              return editing
+                ? previous.map((task) => (task.id === editing.id ? next : task))
+                : [next, ...previous]
+            })
+            if (!failure) {
+              table.resetColumnFilters()
+              table.setPageIndex(0)
+              toast.add({ title: "作業已儲存" })
+            }
+            return failure
+          }}
+        />
+      )}
+      <AlertDialog
+        open={!!deleting}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>刪除作業？</AlertDialogTitle>
+            <AlertDialogDescription>
+              確定刪除「{deleting?.name}」？此操作無法復原。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (
+                  deleting &&
+                  !setTasks((previous) =>
+                    previous.filter((task) => task.id !== deleting.id)
+                  )
+                ) {
+                  setDeleting(null)
+                  table.resetRowSelection()
+                  table.setPageIndex(0)
+                }
+              }}
+            >
+              確認刪除作業
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }

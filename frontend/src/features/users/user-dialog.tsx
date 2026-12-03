@@ -1,5 +1,12 @@
 "use client"
 import { useState } from "react"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Badge } from "@/components/ui/badge"
+import {
+  useAccessData,
+  effectivePermissions,
+  PermissionSummary,
+} from "@/features/access-control"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -31,9 +38,18 @@ export function UserDialog({
   onClose: () => void
   onSave: (values: UserValues, id?: string) => string | null
 }) {
+  const { data } = useAccessData()
   const user = state.mode === "create" ? undefined : state.user
   const [values, setValues] = useState<UserValues>(
-    user ?? { name: "", email: "", department: "", status: "啟用" }
+    user ?? {
+      name: "",
+      email: "",
+      department: "",
+      status: "啟用",
+      roleIds: data.roles.some((role) => role.id === "viewer")
+        ? ["viewer"]
+        : [],
+    }
   )
   const [errors, setErrors] = useState<
     Partial<Record<keyof UserValues, string>>
@@ -47,8 +63,10 @@ export function UserDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent
+        className={`max-h-[90dvh] ${readOnly ? "flex flex-col overflow-hidden sm:max-w-2xl" : "overflow-y-auto sm:max-w-lg"}`}
+      >
+        <DialogHeader className="shrink-0">
           <DialogTitle>
             {state.mode === "create"
               ? "新增使用者"
@@ -57,26 +75,73 @@ export function UserDialog({
                 : "編輯使用者"}
           </DialogTitle>
           <DialogDescription>
-            本機假資料示範，不會建立真實帳號。重新整理後還原。
+            {readOnly
+              ? "檢視成員資訊、指派角色與有效權限。"
+              : "填寫成員資訊並指派角色，資料將保存在此瀏覽器。"}
           </DialogDescription>
         </DialogHeader>
         {readOnly && user ? (
           <>
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-3 text-sm">
-              {[
-                ["編號", user.id],
-                ["姓名", user.name],
-                ["電子郵件", user.email],
-                ["部門", user.department],
-                ["狀態", user.status],
-              ].map(([label, value]) => (
-                <div key={label} className="contents">
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="break-words">{value}</dd>
+            <div className="min-h-0 space-y-4 overflow-y-auto">
+              <div className="flex items-center gap-4 rounded-lg bg-muted/50 p-4">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xl font-semibold break-words">
+                    {user.name}
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {user.id}
+                  </p>
                 </div>
-              ))}
-            </dl>
-            <DialogFooter>
+                <Badge
+                  variant="secondary"
+                  className={
+                    user.status === "啟用"
+                      ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
+                      : ""
+                  }
+                >
+                  {user.status}
+                </Badge>
+              </div>
+              <dl className="grid gap-4 py-2 sm:grid-cols-2">
+                {[
+                  ["電子郵件", user.email],
+                  ["部門", user.department],
+                ].map(([label, value]) => (
+                  <div key={label} className="min-w-0 space-y-1">
+                    <dt className="text-sm text-muted-foreground">{label}</dt>
+                    <dd className="text-sm break-words">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <section className="space-y-3 border-t pt-4">
+                <h3 className="font-medium">指派角色</h3>
+                <div className="flex flex-wrap gap-2">
+                  {user.roleIds.map((id) => (
+                    <Badge key={id} variant="outline">
+                      {data.roles.find((role) => role.id === id)?.name}
+                    </Badge>
+                  ))}
+                </div>
+              </section>
+              <section className="space-y-3 border-t pt-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-medium">有效權限</h3>
+                  <span className="text-xs text-muted-foreground">
+                    {effectivePermissions(user, data.roles).length} 項權限
+                  </span>
+                </div>
+                {user.status === "停用" && (
+                  <p className="text-sm text-muted-foreground">
+                    使用者已停用，有效權限為零。
+                  </p>
+                )}
+                <PermissionSummary
+                  permissions={effectivePermissions(user, data.roles)}
+                />
+              </section>
+            </div>
+            <DialogFooter className="shrink-0">
               <DialogClose render={<Button variant="outline" />}>
                 關閉
               </DialogClose>
@@ -171,6 +236,33 @@ export function UserDialog({
                 </SelectContent>
               </Select>
             </div>
+            <fieldset className="space-y-2">
+              <legend className="mb-2 text-sm font-medium">
+                指派角色（至少一項）
+              </legend>
+              {data.roles.map((role) => (
+                <div key={role.id} className="flex items-center gap-2">
+                  <Checkbox
+                    id={`user-role-${role.id}`}
+                    checked={values.roleIds.includes(role.id)}
+                    onCheckedChange={(checked) =>
+                      setValues((previous) => ({
+                        ...previous,
+                        roleIds: checked
+                          ? [...previous.roleIds, role.id]
+                          : previous.roleIds.filter((id) => id !== role.id),
+                      }))
+                    }
+                  />
+                  <Label htmlFor={`user-role-${role.id}`}>{role.name}</Label>
+                </div>
+              ))}
+              {errors.roleIds && (
+                <p role="alert" className="text-sm text-destructive">
+                  {errors.roleIds}
+                </p>
+              )}
+            </fieldset>
             {saveError && (
               <p role="alert" className="text-sm text-destructive">
                 {saveError}

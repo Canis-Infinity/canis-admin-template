@@ -1,5 +1,7 @@
 "use client"
-import { useState } from "react"
+import { z } from "zod"
+import { useDemoData } from "@/hooks/use-demo-data"
+import { downloadJson } from "@/lib/download-json"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataGrid } from "@/components/data-grid/data-grid"
 import { DataGridSortMenu } from "@/components/data-grid/data-grid-sort-menu"
@@ -48,13 +50,27 @@ const columns: ColumnDef<DataGridFeatures, RecordRow>[] = [
     meta: { label: "備註", variant: "text" },
   },
 ]
+const gridSchema = z.array(
+  z.object({
+    id: z.string(),
+    name: z.string().max(200),
+    quantity: z.number().finite().nonnegative(),
+    note: z.string().max(1000),
+  })
+)
 export function DataGridDemo() {
-  const [data, setData] = useState(initial)
+  const { data, setData, error } = useDemoData(
+    "admin-studio:grid:v1",
+    gridSchema,
+    initial
+  )
   const grid = useDataGrid({
     data,
     columns,
     getRowId: (row) => row.id,
-    onDataChange: setData,
+    onDataChange: (next) => {
+      setData(next)
+    },
     enableUndoRedo: true,
     enableSearch: true,
   })
@@ -64,11 +80,22 @@ export function DataGridDemo() {
         <CardTitle>可編輯資料網格</CardTitle>
         <CardDescription>
           300
-          筆本機示範資料，支援虛擬捲動、排序、搜尋與儲存格編輯。重新整理即還原。
+          筆本機示範資料，支援虛擬捲動、排序、搜尋與儲存格編輯。編輯後自動保存於目前瀏覽器。
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={() => downloadJson("grid.json", data)}
+          >
+            匯出資料
+          </Button>
           <Button variant="outline" onClick={() => grid.table.openSearch()}>
             搜尋儲存格
           </Button>

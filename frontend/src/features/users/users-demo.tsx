@@ -1,5 +1,6 @@
 "use client"
-import { useRef, useState } from "react"
+import { useState } from "react"
+import { PageHeading } from "@/components/shared/page-heading"
 import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -10,10 +11,13 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogCancel,
-  AlertDialogAction,
 } from "@/components/ui/alert-dialog"
 import { toast } from "@/components/ui/toast"
-import { initialMembers, type DemoUser, type UserValues } from "./user-model"
+import {
+  useAccessData,
+  type DemoUser,
+  type UserValues,
+} from "@/features/access-control"
 import { UserDialog, type UserDialogState } from "./user-dialog"
 import {
   Card,
@@ -49,42 +53,31 @@ const statusItems = [
   { value: "停用", label: "停用" },
 ]
 export function UsersDemo() {
-  const nextId = useRef(initialMembers.length + 1)
-  const [members, setMembers] = useState(initialMembers)
+  const access = useAccessData()
+  const members = access.data.users
   const [dialog, setDialog] = useState<UserDialogState | null>(null)
   const [deleting, setDeleting] = useState<DemoUser | null>(null)
   function saveUser(values: UserValues, id?: string): string | null {
-    if (
-      members.some(
-        (member) =>
-          member.id !== id &&
-          member.email.toLowerCase() === values.email.toLowerCase()
-      )
-    )
-      return "此電子郵件已存在，請使用其他電子郵件。"
-    const userId = id ?? `USR-${String(nextId.current++).padStart(3, "0")}`
-    setMembers((previous) =>
-      id
-        ? previous.map((member) =>
-            member.id === id ? { ...values, id } : member
-          )
-        : [{ ...values, id: userId }, ...previous]
-    )
+    const failure = access.saveUser(values, id)
+    if (failure) return failure
     setQuery("")
     setStatus("all")
+    setRoleFilter("all")
     setPage(1)
     toast.add({
-      title: id ? "已更新示範使用者" : "已新增示範使用者",
-      description: "僅更新本機資料，沒有寫入伺服器。",
+      title: id ? "使用者已更新" : "使用者已新增",
+      description: "角色指派與資料已保存於本機瀏覽器。",
     })
     return null
   }
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState("all")
+  const [roleFilter, setRoleFilter] = useState("all")
   const [page, setPage] = useState(1)
   const filtered = members.filter(
     (member) =>
       (status === "all" || member.status === status) &&
+      (roleFilter === "all" || member.roleIds.includes(roleFilter)) &&
       Object.values(member)
         .join(" ")
         .toLowerCase()
@@ -94,18 +87,29 @@ export function UsersDemo() {
   const current = Math.min(page, count)
   return (
     <>
+      <PageHeading
+        title="使用者"
+        description="集中管理團隊成員、角色指派與有效權限。"
+      >
+        {" "}
+        <div>
+          <Button onClick={() => setDialog({ mode: "create" })}>
+            <Plus />
+            新增使用者
+          </Button>
+        </div>
+      </PageHeading>
       <Card>
         <CardHeader>
           <CardTitle>團隊成員</CardTitle>
+          {access.error && (
+            <p role="alert" className="text-sm text-destructive">
+              {access.error}
+            </p>
+          )}
           <CardDescription>
-            提供新增、檢視、編輯與刪除假資料，僅保留於此頁記憶體，重新整理後還原。
+            提供新增、檢視、編輯與刪除假資料，保存在目前瀏覽器，與角色設定共用資料。
           </CardDescription>
-          <div>
-            <Button onClick={() => setDialog({ mode: "create" })}>
-              <Plus />
-              新增使用者
-            </Button>
-          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-end gap-3">
@@ -140,6 +144,32 @@ export function UsersDemo() {
                 ))}
               </SelectContent>
             </Select>
+            <Select
+              items={[
+                { value: "all", label: "全部角色" },
+                ...access.data.roles.map((role) => ({
+                  value: role.id,
+                  label: role.name,
+                })),
+              ]}
+              value={roleFilter}
+              onValueChange={(value) => {
+                setRoleFilter(value ?? "all")
+                setPage(1)
+              }}
+            >
+              <SelectTrigger aria-label="使用者角色篩選">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">全部角色</SelectItem>
+                {access.data.roles.map((role) => (
+                  <SelectItem key={role.id} value={role.id}>
+                    {role.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <Table>
             <TableHeader>
@@ -148,6 +178,7 @@ export function UsersDemo() {
                 <TableHead>電子郵件</TableHead>
                 <TableHead>部門</TableHead>
                 <TableHead>狀態</TableHead>
+                <TableHead>角色</TableHead>
                 <TableHead className="text-right">操作</TableHead>
               </TableRow>
             </TableHeader>
@@ -180,6 +211,16 @@ export function UsersDemo() {
                     >
                       {member.status}
                     </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {member.roleIds.map((id) => (
+                        <Badge key={id} variant="secondary">
+                          {access.data.roles.find((role) => role.id === id)
+                            ?.name ?? "角色已移除"}
+                        </Badge>
+                      ))}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
@@ -218,7 +259,7 @@ export function UsersDemo() {
               {filtered.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={5}
+                    colSpan={6}
                     className="h-24 text-center text-muted-foreground"
                   >
                     沒有符合條件的使用者。
@@ -253,28 +294,26 @@ export function UsersDemo() {
             <AlertDialogTitle>刪除使用者？</AlertDialogTitle>
             <AlertDialogDescription>
               確定從本機示範資料移除「{deleting?.name}
-              」？此操作不會刪除真實帳號，重新整理後會還原。
+              」？此操作不會刪除真實帳號，刪除後無法復原。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction
+            <Button
               variant="destructive"
               onClick={() => {
                 if (!deleting) return
-                setMembers((previous) =>
-                  previous.filter((member) => member.id !== deleting.id)
-                )
+                if (access.deleteUser(deleting.id)) return
                 setPage(current)
                 setDeleting(null)
                 toast.add({
                   title: "已刪除示範使用者",
-                  description: "僅移除本機資料，沒有寫入伺服器。",
+                  description: "已移除本機保存的使用者與角色指派。",
                 })
               }}
             >
               確認刪除
-            </AlertDialogAction>
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

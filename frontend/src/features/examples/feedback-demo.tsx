@@ -1,5 +1,8 @@
 "use client"
 import { useState } from "react"
+import { z } from "zod"
+import { useDemoData } from "@/hooks/use-demo-data"
+import { useTasks } from "@/features/tasks"
 import {
   Drawer,
   DrawerTrigger,
@@ -38,7 +41,6 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogCancel,
-  AlertDialogAction,
 } from "@/components/ui/alert-dialog"
 import {
   Sheet,
@@ -59,7 +61,21 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "@/components/ui/toast"
 import { DataPagination } from "@/components/shared/data-pagination"
+const feedbackSchema = z.object({
+  name: z.string().trim().min(1, "請填寫工作空間名稱").max(50),
+  sampleExists: z.boolean(),
+})
+const feedbackSeed = { name: "範本工作空間", sampleExists: true }
 export function FeedbackDemo() {
+  const { data, setData, error } = useDemoData(
+    "admin-studio:feedback:v1",
+    feedbackSchema,
+    feedbackSeed
+  )
+  const { data: tasks } = useTasks()
+  const [nameOpen, setNameOpen] = useState(false)
+  const [name, setName] = useState("")
+  const [nameError, setNameError] = useState("")
   const [confirm, setConfirm] = useState(false)
   const [page, setPage] = useState(1)
   return (
@@ -84,7 +100,13 @@ export function FeedbackDemo() {
                 </DrawerDescription>
               </DrawerHeader>
               <div className="space-y-3 overflow-y-auto p-4 text-sm">
-                <p>已完成 24 件作業，另有 6 件待處理。</p>
+                <p>
+                  已完成{" "}
+                  {tasks.filter((task) => task.status === "已完成").length}{" "}
+                  件作業，另有{" "}
+                  {tasks.filter((task) => task.status !== "已完成").length}{" "}
+                  件待處理。
+                </p>
                 <p className="text-muted-foreground">
                   可使用下方按鈕、Escape 或滑動手柄關閉抽屜。
                 </p>
@@ -149,7 +171,20 @@ export function FeedbackDemo() {
           <CardDescription>Dialog 與 Alert Dialog</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-          <Dialog>
+          <p className="w-full text-sm text-muted-foreground">
+            目前名稱：{data.name}
+          </p>
+          {error && <p role="alert">{error}</p>}
+          <Dialog
+            open={nameOpen}
+            onOpenChange={(open) => {
+              setNameOpen(open)
+              if (open) {
+                setName(data.name)
+                setNameError("")
+              }
+            }}
+          >
             <DialogTrigger render={<Button variant="outline" />}>
               編輯名稱
             </DialogTrigger>
@@ -157,52 +192,98 @@ export function FeedbackDemo() {
               <DialogHeader>
                 <DialogTitle>編輯工作空間</DialogTitle>
                 <DialogDescription>
-                  範例表單，不會修改實際設定。
+                  編輯後會保存於目前瀏覽器。
                 </DialogDescription>
               </DialogHeader>
               <Label htmlFor="workspace-name">名稱</Label>
-              <Input id="workspace-name" defaultValue="範本工作空間" />
+              <Input
+                id="workspace-name"
+                maxLength={50}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+              {nameError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {nameError}
+                </p>
+              )}
               <DialogFooter>
                 <DialogClose render={<Button variant="outline" />}>
                   取消
                 </DialogClose>
-                <DialogClose
-                  render={
-                    <Button
-                      onClick={() => toast.add({ title: "編輯範例已完成" })}
-                    />
-                  }
+                <Button
+                  onClick={() => {
+                    if (!name.trim()) {
+                      setNameError("請填寫工作空間名稱")
+                      return
+                    }
+                    const failure = setData((previous) => ({
+                      ...previous,
+                      name: name.trim(),
+                    }))
+                    if (failure) setNameError(failure)
+                    else {
+                      setNameOpen(false)
+                      toast.add({ title: "工作空間名稱已儲存" })
+                    }
+                  }}
                 >
                   完成
-                </DialogClose>
+                </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
           <AlertDialog open={confirm} onOpenChange={setConfirm}>
-            <AlertDialogTrigger render={<Button variant="outline" />}>
+            <AlertDialogTrigger
+              render={
+                <Button variant="outline" disabled={!data.sampleExists} />
+              }
+            >
               刪除確認範例
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>確定刪除這筆資料？</AlertDialogTitle>
                 <AlertDialogDescription>
-                  這是確認流程範例，不會刪除任何資料。
+                  將移除本機示範記錄，刪除後可透過新增記錄重新建立。
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>取消</AlertDialogCancel>
-                <AlertDialogAction
+                <Button
                   variant="destructive"
                   onClick={() => {
+                    if (
+                      setData((previous) => ({
+                        ...previous,
+                        sampleExists: false,
+                      }))
+                    )
+                      return
                     setConfirm(false)
-                    toast.add({ title: "刪除流程示範完成" })
+                    toast.add({ title: "示範記錄已刪除" })
                   }}
                 >
                   確認刪除
-                </AlertDialogAction>
+                </Button>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+          {!data.sampleExists && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setData((previous) => ({ ...previous, sampleExists: true }))
+              }}
+            >
+              新增示範記錄
+            </Button>
+          )}
+          <p className="w-full text-xs text-muted-foreground">
+            {data.sampleExists
+              ? "示範記錄：工作空間設定草稿"
+              : "目前沒有示範記錄"}
+          </p>
         </CardContent>
       </Card>
       <Card>
@@ -223,9 +304,16 @@ export function FeedbackDemo() {
                 </SheetDescription>
               </SheetHeader>
               <div className="space-y-3 px-4 text-sm">
-                <p>編號：TASK-001</p>
-                <p>作業：更新網站基本資訊</p>
-                <p>負責人：王小明</p>
+                {tasks[0] ? (
+                  <>
+                    <p>編號：{tasks[0].id}</p>
+                    <p>作業：{tasks[0].name}</p>
+                    <p>負責人：{tasks[0].owner}</p>
+                    <p>狀態：{tasks[0].status}</p>
+                  </>
+                ) : (
+                  <p>目前沒有作業資料。</p>
+                )}
               </div>
               <SheetFooter>
                 <SheetClose render={<Button variant="outline" />}>
@@ -258,6 +346,16 @@ export function FeedbackDemo() {
           <p role="status" className="text-sm text-muted-foreground">
             目前第 {page} 頁，共 12 頁
           </p>
+          <ul className="divide-y">
+            {Array.from(
+              { length: 10 },
+              (_, index) => (page - 1) * 10 + index + 1
+            ).map((id) => (
+              <li key={id} className="py-2 text-sm">
+                通知記錄 {id}：本機作業更新示範
+              </li>
+            ))}
+          </ul>
           <DataPagination page={page} count={12} onChange={setPage} />
         </CardContent>
       </Card>

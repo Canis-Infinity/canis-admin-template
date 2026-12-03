@@ -1,5 +1,7 @@
 "use client"
-import { useState } from "react"
+import { z } from "zod"
+import { useDemoData } from "@/hooks/use-demo-data"
+import { downloadJson } from "@/lib/download-json"
 import Link from "next/link"
 import { zhTW } from "date-fns/locale"
 import { Calendar } from "@/components/ui/calendar"
@@ -27,11 +29,47 @@ import {
 } from "@/components/ui/tooltip"
 import { ArrowRight, Plus, Check, Copy, Download } from "lucide-react"
 import { toast } from "@/components/ui/toast"
+const gallerySchema = z.object({
+  date: z.string().nullable(),
+  progress: z.number().min(0).max(100),
+  weekly: z.boolean(),
+  updates: z.boolean(),
+  email: z.boolean(),
+})
+const gallerySeed = {
+  date: "2026-12-03",
+  progress: 65,
+  weekly: true,
+  updates: true,
+  email: false,
+}
 export function GalleryDemo() {
-  const [date, setDate] = useState<Date | undefined>(new Date(2026, 11, 3))
-  const [progress, setProgress] = useState(65)
+  const { data, setData, error } = useDemoData(
+    "admin-studio:gallery:v1",
+    gallerySchema,
+    gallerySeed
+  )
+  const date = data.date ? new Date(`${data.date}T12:00:00`) : undefined
+  const progress = data.progress
+  function setProgress(value: number) {
+    setData((previous) => ({ ...previous, progress: value }))
+  }
+  function setDate(value: Date | undefined) {
+    setData((previous) => ({
+      ...previous,
+      date: value
+        ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`
+        : null,
+    }))
+  }
+
   return (
     <div className="grid items-start gap-5 md:grid-cols-2 2xl:grid-cols-3">
+      {error && (
+        <p role="alert" className="text-sm text-destructive md:col-span-2">
+          {error}
+        </p>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>作業目標</CardTitle>
@@ -48,7 +86,7 @@ export function GalleryDemo() {
           <Button
             variant="outline"
             disabled={progress === 100}
-            onClick={() => setProgress(Math.min(100, progress + 5))}
+            onClick={() => setProgress(Math.min(100, progress + 1))}
           >
             <Plus />
             完成一項
@@ -94,7 +132,13 @@ export function GalleryDemo() {
                   <FieldLabel htmlFor={id}>{title}</FieldLabel>
                   <FieldDescription>{description}</FieldDescription>
                 </div>
-                <Switch id={id} defaultChecked={i < 2} />
+                <Switch
+                  id={id}
+                  checked={data[id as "weekly" | "updates" | "email"]}
+                  onCheckedChange={(checked) => {
+                    setData((previous) => ({ ...previous, [id]: checked }))
+                  }}
+                />
               </Field>
               {i < 2 && <Separator />}
             </div>
@@ -154,19 +198,28 @@ export function GalleryDemo() {
           <CardDescription>Button variants 與 Tooltip</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-          <Button onClick={() => toast.add({ title: "操作範例已完成" })}>
+          <Button
+            onClick={() => {
+              if (!setData(data)) toast.add({ title: "目前設定已儲存" })
+            }}
+          >
             <Check />
-            主要操作
+            儲存設定
           </Button>
           <Button
             variant="secondary"
-            onClick={() => toast.add({ title: "這是次要操作範例" })}
+            onClick={() =>
+              downloadJson("workspace-summary.json", {
+                progress,
+                date: data.date,
+              })
+            }
           >
-            次要操作
+            下載摘要
           </Button>
           <Button
             variant="outline"
-            onClick={() => toast.add({ title: "匯出示範，不會產生檔案" })}
+            onClick={() => downloadJson("workspace-preferences.json", data)}
           >
             <Download />
             匯出
@@ -178,7 +231,20 @@ export function GalleryDemo() {
                   variant="ghost"
                   size="icon"
                   aria-label="複製範例"
-                  onClick={() => toast.add({ title: "複製操作示範" })}
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(
+                        JSON.stringify(data, null, 2)
+                      )
+                      toast.add({ title: "已複製目前設定" })
+                    } catch {
+                      toast.add({
+                        title: "無法存取剪貼簿",
+                        description: "請允許剪貼簿權限，或使用匯出功能。",
+                        type: "error",
+                      })
+                    }
+                  }}
                 />
               }
             >

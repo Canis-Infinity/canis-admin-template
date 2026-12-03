@@ -1,3 +1,5 @@
+import { ProfileForm } from "@/features/profile"
+import { DemoDataSettings } from "@/features/demo-settings"
 import type { Metadata } from "next"
 import { PageHeading } from "@/components/shared/page-heading"
 import { ThemeSwitcher } from "@/components/layout/theme-switcher"
@@ -33,6 +35,8 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
         <InstallApp />
+        <ProfileForm />
+        <DemoDataSettings />
         <Card>
           <CardHeader>
             <CardTitle>關於此工作空間</CardTitle>
@@ -40,7 +44,7 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent>
             <p className="text-sm leading-7 text-muted-foreground">
-              字典資料目前保存在本機瀏覽器，尚未同步至伺服器。帳號頁面僅展示操作流程。
+              業務示範資料保存在目前瀏覽器，可匯出備份或重設。帳號頁面保留驗證示範，不建立真實登入狀態。
             </p>
           </CardContent>
         </Card>

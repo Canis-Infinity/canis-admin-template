@@ -89,7 +89,7 @@ test("gallery inputs and overlay examples are interactive", async ({
   await page.getByRole("button", { name: "完成一項" }).click()
   await expect(page.getByRole("progressbar")).toHaveAttribute(
     "aria-valuenow",
-    "70"
+    "66"
   )
   await page.goto("/components/inputs")
   await page.getByRole("combobox", { name: "所屬部門" }).fill("資訊")
@@ -228,7 +228,7 @@ test("QR code stays square and aligned; Drawer opens and closes on mobile", asyn
   const drawer = page.getByRole("dialog", { name: "本週作業摘要" })
   await expect(drawer).toBeVisible()
   await expect(
-    drawer.getByText("已完成 24 件作業，另有 6 件待處理。")
+    drawer.getByText("已完成 16 件作業，另有 32 件待處理。")
   ).toBeVisible()
   await page.screenshot({
     path: "test-results/drawer-mobile.png",
@@ -255,32 +255,45 @@ test("user mock data filters and paginates; permissions remain a local demo", as
   await page.getByLabel("搜尋使用者").fill("不存在的使用者")
   await expect(page.getByText("沒有符合條件的使用者。")).toBeVisible()
   await page.goto("/permissions")
-  const all = page.getByRole("checkbox", { name: "全部權限", exact: true })
-  await expect(all).toHaveAttribute("aria-checked", "mixed")
-  await expect(all.locator(".lucide-minus")).toBeVisible()
+  await expect(page.getByRole("checkbox")).toHaveCount(0)
   await page.screenshot({
     path: "test-results/permissions-demo.png",
     fullPage: true,
   })
-  await all.click()
-  await expect(all).toHaveAttribute("aria-checked", "true")
-  await page.getByRole("button", { name: "儲存示範設定" }).click()
-  await expect(page.getByRole("status")).toHaveText(
-    "已套用至本機示範，沒有寫入伺服器。"
-  )
   await page
+    .getByRole("button", { name: "編輯 專案編輯者", exact: true })
+    .click()
+  const dialog = page.getByRole("dialog", { name: "編輯角色" })
+  const editableAll = dialog.getByRole("checkbox", {
+    name: "全部權限",
+    exact: true,
+  })
+  await expect(editableAll).toHaveAttribute("aria-checked", "mixed")
+  await expect(editableAll.locator(".lucide-minus")).toBeVisible()
+  await editableAll.click()
+  await dialog.getByRole("button", { name: "儲存角色" }).click()
+  await page.reload()
+  await page
+    .getByRole("button", { name: "編輯 專案編輯者", exact: true })
+    .click()
+  await expect(editableAll).toHaveAttribute("aria-checked", "true")
+  await dialog
     .getByRole("checkbox", { name: "使用者：檢視", exact: true })
     .uncheck()
-  await expect(all).toHaveAttribute("aria-checked", "mixed")
-  await page.getByRole("button", { name: "捨棄變更" }).click()
-  await expect(all).toHaveAttribute("aria-checked", "true")
-  await page.getByRole("combobox", { name: "選擇角色" }).click()
-  await page.getByRole("option", { name: "唯讀檢視者" }).click()
+  await dialog.getByRole("button", { name: "取消", exact: true }).click()
+  await page
+    .getByRole("button", { name: "檢視 專案編輯者", exact: true })
+    .click()
+  const details = page.getByRole("dialog", { name: "專案編輯者", exact: true })
+  await expect(details.getByText("20 項權限")).toBeVisible()
+  await expect(details.getByRole("checkbox")).toHaveCount(0)
+  await details.getByRole("button", { name: "關閉", exact: true }).click()
+  await page
+    .getByRole("button", { name: "檢視 唯讀檢視者", exact: true })
+    .click()
   await expect(
-    page.getByRole("checkbox", { name: "使用者：編輯", exact: true })
-  ).not.toBeChecked()
-  await page.reload()
-  await expect(all).toHaveAttribute("aria-checked", "mixed")
+    page.getByRole("dialog").getByLabel("使用者：檢視", { exact: true })
+  ).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
   expect(
     await page.evaluate(
