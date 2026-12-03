@@ -270,10 +270,33 @@ test("grid edits and basic table status changes remain after reload", async ({
   await page.reload()
   await expect(grid.getByText("持久化網格資料", { exact: true })).toBeVisible()
   await page.goto("/components/tables")
-  await page.getByRole("combobox", { name: "TASK-001 狀態" }).click()
-  await page.getByRole("option", { name: "處理中", exact: true }).click()
+  await page.getByRole("button", { name: "TASK-001 操作" }).click()
+  await page.getByRole("menuitemradio", { name: "處理中", exact: true }).click()
   await page.reload()
   await expect(
-    page.getByRole("combobox", { name: "TASK-001 狀態" })
+    page.getByRole("row").filter({ hasText: "TASK-001" })
   ).toContainText("處理中")
+  await page.getByRole("button", { name: "深色", exact: true }).click()
+  await page.screenshot({
+    path: "test-results/basic-table-dark.png",
+    fullPage: true,
+  })
+  await page.getByRole("button", { name: "TASK-001 操作" }).click()
+  await expect(
+    page.getByRole("menuitemradio", { name: "處理中", exact: true })
+  ).toHaveAttribute("aria-checked", "true")
+  await page.keyboard.press("Escape")
+  await expect(
+    page.getByRole("button", { name: "TASK-001 操作" })
+  ).toBeFocused()
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    )
+  ).toBeTruthy()
+  await page.screenshot({
+    path: "test-results/basic-table-mobile.png",
+    fullPage: true,
+  })
 })

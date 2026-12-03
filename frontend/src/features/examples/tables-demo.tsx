@@ -5,13 +5,15 @@ import { z } from "zod"
 import { useDemoData } from "@/hooks/use-demo-data"
 import { downloadJson } from "@/lib/download-json"
 import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select"
-import { ArrowUpDown } from "lucide-react"
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/ui/dropdown-menu"
+import { ArrowUpDown, Download, MoreHorizontal } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -133,23 +135,27 @@ export function TablesDemo() {
       </CardHeader>
       <CardContent className="space-y-4">
         {error && <p role="alert">{error}</p>}
-        <Button
-          variant="outline"
-          onClick={() => downloadJson("basic-tasks.json", filtered)}
-        >
-          匯出目前結果
-        </Button>
-        <div className="max-w-sm space-y-2">
-          <Label htmlFor="table-search">搜尋作業</Label>
-          <Input
-            id="table-search"
-            placeholder="搜尋編號、名稱、分類或狀態…"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value)
-              setPage(0)
-            }}
-          />
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="grid w-full gap-2 sm:max-w-sm">
+            <Label htmlFor="table-search">搜尋作業</Label>
+            <Input
+              id="table-search"
+              placeholder="搜尋編號、名稱、分類或狀態…"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value)
+                setPage(0)
+              }}
+            />
+          </div>
+          <Button
+            variant="outline"
+            disabled={!filtered.length}
+            onClick={() => downloadJson("basic-tasks.json", filtered)}
+          >
+            <Download />
+            匯出目前結果
+          </Button>
         </div>
         <Table>
           <TableCaption className="sr-only">作業範例資料</TableCaption>
@@ -159,6 +165,7 @@ export function TablesDemo() {
                 <Button
                   variant="ghost"
                   size="sm"
+                  className="-ml-2.5"
                   onClick={() => {
                     setDescending(!descending)
                     setPage(0)
@@ -172,57 +179,79 @@ export function TablesDemo() {
               <TableHead>分類</TableHead>
               <TableHead>狀態</TableHead>
               <TableHead>更新日期</TableHead>
+              <TableHead className="w-12 text-right">
+                <span className="sr-only">操作</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.slice(current * 5, current * 5 + 5).map((row) => (
               <TableRow key={row.id}>
-                <TableCell className="font-mono text-xs">{row.id}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {row.id}
+                </TableCell>
                 <TableCell className="font-medium">{row.name}</TableCell>
                 <TableCell className="text-muted-foreground">
                   {row.category}
                 </TableCell>
                 <TableCell>
-                  <Select
-                    value={row.status}
-                    onValueChange={(status) => {
-                      if (
-                        status === "待處理" ||
-                        status === "處理中" ||
-                        status === "已完成"
-                      )
-                        setRows((previous) =>
-                          previous.map((item) =>
-                            item.id === row.id ? { ...item, status } : item
-                          )
-                        )
-                    }}
-                  >
-                    <SelectTrigger aria-label={`${row.id} 狀態`}>
-                      <SelectValue>
-                        <Badge className={colors[row.status]}>
-                          {row.status}
-                        </Badge>
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {["待處理", "處理中", "已完成"].map((status) => (
-                        <SelectItem key={status} value={status}>
-                          {status}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Badge variant="secondary" className={colors[row.status]}>
+                    {row.status}
+                  </Badge>
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {row.date}
+                </TableCell>
+                <TableCell className="text-right">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`${row.id} 操作`}
+                          disabled={!!error}
+                        />
+                      }
+                    >
+                      <MoreHorizontal />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuGroup>
+                        <DropdownMenuLabel>變更狀態</DropdownMenuLabel>
+                        <DropdownMenuRadioGroup
+                          value={row.status}
+                          onValueChange={(status) => {
+                            if (
+                              status === "待處理" ||
+                              status === "處理中" ||
+                              status === "已完成"
+                            )
+                              setRows((previous) =>
+                                previous.map((item) =>
+                                  item.id === row.id
+                                    ? { ...item, status }
+                                    : item
+                                )
+                              )
+                          }}
+                        >
+                          {["待處理", "處理中", "已完成"].map((status) => (
+                            <DropdownMenuRadioItem key={status} value={status}>
+                              {status}
+                            </DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </TableCell>
               </TableRow>
             ))}
             {!filtered.length && (
               <TableRow>
                 <TableCell
-                  colSpan={5}
+                  colSpan={6}
                   className="h-32 text-center text-muted-foreground"
                 >
                   沒有符合條件的作業。
