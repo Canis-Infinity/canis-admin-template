@@ -1,0 +1,4 @@
+import { StatusPage } from "@/components/shared/status-page"
+export default function NotFound() {
+  return <StatusPage code="404" />
+}

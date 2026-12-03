@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#2563eb" />
+    <title>目前離線 · Admin Studio</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f8fafc;
+        color: #172033;
+        font-family: system-ui, sans-serif;
+      }
+      main {
+        min-height: 100svh;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+      p {
+        max-width: 420px;
+        line-height: 1.8;
+        color: #64748b;
+      }
+      a {
+        justify-self: center;
+        margin-top: 20px;
+        padding: 12px 24px;
+        border-radius: 10px;
+        background: #2563eb;
+        color: white;
+        text-decoration: none;
+      }
+      .mark {
+        font-size: 44px;
+        color: #2563eb;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #111827;
+          color: #f8fafc;
+        }
+        p {
+          color: #94a3b8;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <span class="mark" aria-hidden="true">⌁</span>
+      <h1>目前無法連線</h1>
+      <p>
+        請確認網路連線後再試一次。為保護資料，離線模式不提供管理頁面的快取內容。
+      </p>
+      <a href="/dashboard">重新連線</a>
+    </main>
+  </body>
+</html>

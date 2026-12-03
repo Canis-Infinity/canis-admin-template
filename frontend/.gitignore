@@ -1,0 +1,21 @@
+# Dependencies and generated output
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+# Local secrets; only examples belong in Git
+.env*
+!.env.example
+*.pem
+*.key
+# Local tooling and logs
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -30,6 +30,14 @@ pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+!**/.env.example
+node_modules/
+.next/
+dist/
+coverage/
+playwright-report/
+test-results/
 
 # vercel
 .vercel

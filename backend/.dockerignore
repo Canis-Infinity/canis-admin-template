@@ -1,0 +1,14 @@
+node_modules
+dist
+.git
+.env*
+!.env.example
+coverage
+*.log
+*.pem
+*.key
+*.tsbuildinfo
+.idea
+.vscode
+README.md
+AGENTS.md
